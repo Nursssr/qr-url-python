@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "7d61a4b0b7a6ad71f3ac68dae865072d8582b78639d2ae302f3196901e451d02"
+            "sha256": "a88415a4fe70e45e496efff0cd13ae36cfc5c765d9f81249f106015f8033b7c4"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -309,13 +309,11 @@
             "version": "==0.0.20"
         },
         "qrcode": {
-            "extras": [
-                "pil"
-            ],
             "hashes": [
                 "sha256:16e64e0716c14960108e85d853062c9e8bba5ca8252c0b4d0231b9df4060ff4f",
                 "sha256:35c3f2a4172b33136ab9f6b3ef1c00260dd2f66f858f24d88418a015f446506c"
             ],
+            "index": "pypi",
             "markers": "python_version >= '3.9' and python_version < '4.0'",
             "version": "==8.2"
         },
