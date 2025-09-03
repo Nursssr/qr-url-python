@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Генератор QR</title>
+<style>
+body { font-family:'Segoe UI', sans-serif; text-align:center; padding:30px; background:#f4f6f9; }
+form { background:#fff; display:inline-block; padding:20px; border-radius:12px; box-shadow:0 6px 15px rgba(0,0,0,0.08); }
+input, select, button { margin:8px 0; padding:8px; font-size:14px; border-radius:6px; border:1px solid #ccc; }
+input[type=color]{ width:60px; height:34px; border:none; padding:0; cursor:pointer; }
+#previewImg { max-width:300px; border:2px solid #007bff; border-radius:8px; background:#fff; padding:8px; display:none; }
+#previewPdf { width:300px; height:380px; border:2px solid #007bff; border-radius:8px; background:#fff; display:none; }
+.download-btns { margin-top:10px; display:none; }
+.download-btns button, .download-btns a { margin:0 5px; background:#007bff; color:#fff; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; text-decoration:none; display:inline-block; }
+.download-btns button:hover, .download-btns a:hover { background:#0056b3; }
+small { color:#555; display:block; margin-bottom:4px; }
+</style>
+</head>
+<body>
+
+<h1>Генератор QR-кода</h1>
+
+<form id="qrForm" enctype="multipart/form-data">
+<input type="url" name="url" placeholder="Введите URL" required style="width:280px;"><br>
+
+<small>Цвет точек</small>
+<input type="color" name="fill_color" value="#000000"><br>
+
+<small>Цвет фона</small>
+<input type="color" name="back_color" value="#ffffff"><br>
+
+<small>Форма модулей QR</small>
+<select name="body_shape">
+<option value="square">Квадраты</option>
+<option value="rounded" selected>Скругленные</option>
+<option value="gapped">С зазором</option>
+<option value="circle">Точки</option>
+</select><br>
+
+<small>Логотип (по центру)</small>
+<input type="file" name="logo" accept=".png,.jpg,.jpeg"><br>
+
+<small>Формат файла</small>
+<select name="format">
+<option value="PNG" selected>PNG</option>
+<option value="PDF">PDF</option>
+</select><br>
+
+<button type="submit">Сгенерировать QR</button>
+</form>
+
+<h3>Предварительный просмотр:</h3>
+<img id="previewImg" alt="QR Preview">
+<object id="previewPdf" type="application/pdf"></object>
+
+<div class="download-btns" id="downloadArea">
+<a id="downloadLink" href="#" download>Скачать</a>
+<button id="openBtn">Открыть в новой вкладке</button>
+</div>
+
+<script>
+const form = document.getElementById("qrForm");
+const previewImg = document.getElementById("previewImg");
+const previewPdf = document.getElementById("previewPdf");
+const downloadArea = document.getElementById("downloadArea");
+const downloadLink = document.getElementById("downloadLink");
+const openBtn = document.getElementById("openBtn");
+
+let currentObjectUrl = null;
+function revokeCurrentUrl() {
+  if(currentObjectUrl){ URL.revokeObjectURL(currentObjectUrl); currentObjectUrl=null; }
+}
+function base64ToBlob(base64, mime){
+  const binary=atob(base64);
+  const len=binary.length;
+  const bytes=new Uint8Array(len);
+  for(let i=0;i<len;i++) bytes[i]=binary.charCodeAt(i);
+  return new Blob([bytes], {type:mime});
+}
+
+form.addEventListener("submit", async e=>{
+  e.preventDefault();
+  revokeCurrentUrl();
+  previewImg.style.display="none";
+  previewPdf.style.display="none";
+  downloadArea.style.display="none";
+  const data=new FormData(form);
+  try{
+    const resp=await fetch("/generate/", {method:"POST", body:data});
+    const result=await resp.json();
+    if(!resp.ok || !result.data_url){ alert(result.error||"Ошибка генерации QR"); return; }
+    const [meta,b64]=result.data_url.split(",");
+    const mime=meta.split(":")[1].split(";")[0];
+    const blob=base64ToBlob(b64,mime);
+    const url=URL.createObjectURL(blob);
+    currentObjectUrl=url;
+    let ext=mime==="application/pdf"?"pdf":"png";
+    if(mime.startsWith("image/")){ previewImg.src=url; previewImg.style.display="inline-block"; }
+    else if(mime==="application/pdf"){ previewPdf.data=url; previewPdf.style.display="inline-block"; }
+    downloadLink.href=url; downloadLink.download=`qr.${ext}`; downloadArea.style.display="block";
+    openBtn.onclick=(ev)=>{ev.preventDefault(); window.open(url,"_blank");};
+  }catch(err){ console.error(err); alert("Ошибка сети или сервера. Проверь консоль."); }
+});
+window.addEventListener("beforeunload",()=>revokeCurrentUrl());
+</script>
+</body>
+</html>
